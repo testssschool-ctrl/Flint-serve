@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgres"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  dob       DateTime
+  gender    Gender
+  Role      Role     @default(USER)
+  address   String
+  mobile    String   @unique
+  password  String
+  stores    Store[]
+  cart      Cart?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Store {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  products    Product[]
+  address     String
+  owner       User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  ownerId     String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  pictures    Photo[]
+  orders      Order[]
+  description String
+}
+
+model Product {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  price       Float
+  stock       Int
+  store       Store?   @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  storeId     String?
+  pictures    Photo[]
+  orderedIn   Order[]
+  description String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Photo {
+  id        String   @id @default(uuid())
+  url       String   @unique
+  fileName  String   @unique @default(uuid())
+  store     Store?   @relation(fields: [storeId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  storeId   String?
+  product   Product? @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  productId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Order {
+  id             String   @id @default(uuid())
+  cartId         String   @unique @default("Deleted Account")
+  cart           Cart     @relation(fields: [cartId], references: [id], onDelete: SetDefault)
+  productId      String
+  product        Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity       Int
+  confirm        Boolean  @default(false)
+  deliveryStatus Boolean  @default(false)
+  paymentStatus  Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  storeId        String
+  store          Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+}
+
+model Cart {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders    Order[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+enum Gender {
+  male
+  female
+  other
+}
